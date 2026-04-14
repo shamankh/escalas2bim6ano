@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>PixelQuest Universal: A Jornada das Escalas</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #0d1117; color: #c9d1d9; text-align: center; margin: 0; padding: 20px; }
+        #game-container { max-width: 900px; margin: auto; background: #161b22; padding: 30px; border-radius: 20px; border: 2px solid #30363d; box-shadow: 0 15px 35px rgba(0,0,0,0.5); }
+        h1 { color: #58a6ff; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 5px; }
+        .status-bar { display: flex; justify-content: space-between; background: #21262d; padding: 10px 20px; border-radius: 10px; margin-bottom: 20px; color: #f1e05a; font-weight: bold; font-size: 0.9em; }
+        
+        /* Área de Plotagem */
+        #viewport { display: grid; gap: 2px; margin: 20px auto; background: #000; border: 3px solid #30363d; width: 350px; height: 350px; border-radius: 8px; overflow: hidden; }
+        .pixel { background: #161b22; transition: 0.3s; }
+        .pixel-active { background: #58a6ff; box-shadow: 0 0 8px #58a6ff; }
+        
+        /* Controles e Quiz */
+        .console { background: #21262d; padding: 20px; border-radius: 12px; border: 1px solid #30363d; }
+        #instruction { font-size: 1.1em; margin-bottom: 15px; color: #e6edf3; }
+        input { background: #0d1117; color: #7ee787; border: 1px solid #30363d; padding: 12px; font-size: 1.2em; width: 180px; text-align: center; border-radius: 6px; }
+        .btn-option { background: #238636; color: white; border: none; padding: 12px 20px; margin: 5px; cursor: pointer; border-radius: 6px; font-weight: bold; transition: 0.2s; }
+        .btn-option:hover { background: #2ea043; }
+        #action-btn { background: #1f6feb; color: white; border: none; padding: 12px 25px; cursor: pointer; border-radius: 6px; font-weight: bold; margin-top: 10px; }
+        
+        #feedback { font-weight: bold; margin-top: 15px; height: 1.2em; }
+        .signature { margin-top: 40px; font-size: 0.8em; color: #8b949e; border-top: 1px solid #30363d; padding-top: 15px; }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div class="status-bar">
+        <span id="label-fase">FASE 1: CONCEITOS</span>
+        <span id="label-missao">MISSÃO: 1 / 12</span>
+    </div>
+
+    <h1>🛰️ PixelQuest Universal</h1>
+    <p id="sensor-name" style="color: #8b949e;">Calibrando Sensor de Detalhamento...</p>
+
+    <div id="viewport"></div>
+
+    <div class="console">
+        <p id="instruction">Carregando missão...</p>
+        <div id="input-area">
+            </div>
+        <div id="feedback"></div>
+    </div>
+
+    <div class="signature">
+        Prof. Me. Christopher De Andrade Cardoso | Canal do YouTube: Razões Filosóficas
+    </div>
+</div>
+
+<script>
+    let currentLvl = 0;
+    const gameData = [
+        // FASE 1: CONCEITOS (Baseado no seu slide - Grande vs Pequena)
+        { type: "choice", q: "Para desenhar o MAPA-MÚNDI em uma folha, a escala deve ser:", options: ["Grande (muito detalhe)", "Pequena (pouco detalhe)"], ans: 1, res: 8, label: "Fase 1: Conceitos" },
+        { type: "choice", q: "Qual escala tem o MAIOR nível de zoom para ver ruas e casas?", options: ["Escala Grande", "Escala Pequena"], ans: 0, res: 30, label: "Fase 1: Conceitos" },
+        { type: "choice", q: "Um mapa de 1:50.000.000 (Mundo) tem 'baixa resolução'. Isso é uma:", options: ["Escala Grande", "Escala Pequena"], ans: 1, res: 5, label: "Fase 1: Conceitos" },
+
+        // FASE 2: ALGORITMO DOS 5 ZEROS (Conversão Prática)
+        { type: "input", q: "REGRAS DOS 5 ZEROS: No mapa 1:800.000, corte 5 zeros. 1cm vale quantos km?", ans: 8, res: 12, label: "Fase 2: Matemática" },
+        { type: "input", q: "O sensor indica 1:4.500.000. Decodifique para km (Corte 5 zeros):", ans: 45, res: 10, label: "Fase 2: Matemática" },
+        { type: "input", q: "REVERSO: O alvo está a 15km. Adicione 5 zeros para achar o denominador da escala:", ans: 1500000, res: 15, label: "Fase 2: Matemática" },
+        { type: "input", q: "REVERSO: Viagem de 90km. Adicione 5 zeros para a escala 1:X. Qual o valor de X?", ans: 9000000, res: 6, label: "Fase 2: Matemática" },
+
+        // FASE 3: EXTREMOS (Universo e Micro)
+        { type: "input", q: "TELESCÓPIO: Escala 1:1.000.000.000 (Sistema Solar). Corte 5 zeros para km:", ans: 10000, res: 4, label: "Fase 3: Universo" },
+        { type: "input", q: "LUA: A distância é 384.400km. Adicione 5 zeros para criar a escala numérica:", ans: 38440000000, res: 5, label: "Fase 3: Universo" },
+        { type: "input", q: "GALÁXIA: Se 1 pixel = 5 anos-luz, qual o valor da unidade de plotagem?", ans: 5, res: 3, label: "Fase 3: Universo" },
+        { type: "input", q: "MICRO: Ampliação de 100:1. Se o desenho tem 100mm e o real 1mm, qual a escala?", ans: 100, res: 45, label: "Fase 3: Microscopia" }
+    ];
+
+    function renderGrid(res) {
+        const grid = document.getElementById('viewport');
+        grid.innerHTML = '';
+        grid.style.gridTemplateColumns = `repeat(${res}, 1fr)`;
+        for(let i=0; i < res*res; i++) {
+            const px = document.createElement('div');
+            px.className = 'pixel';
+            if(Math.random() > 0.8) px.className += ' pixel-active';
+            grid.appendChild(px);
+        }
+    }
+
+    function checkAnswer(val) {
+        const correct = gameData[currentLvl].ans;
+        const feedback = document.getElementById('feedback');
+        
+        if(val == correct) {
+            feedback.innerHTML = "✅ SUCESSO: Algoritmo Calibrado!";
+            feedback.style.color = "#7ee787";
+            currentLvl++;
+            setTimeout(loadMission, 1200);
+        } else {
+            feedback.innerHTML = "❌ ERRO: Falha na conversão de escala.";
+            feedback.style.color = "#ff7b72";
+        }
+    }
+
+    function loadMission() {
+        if(currentLvl >= gameData.length) {
+            document.getElementById('game-container').innerHTML = "<h1>🏆 MESTRE DAS ESCALAS</h1><p>Você domina desde o átomo até as galáxias!</p><br><div class='signature'>Prof. Me. Christopher De Andrade Cardoso</div>";
+            return;
+        }
+
+        const data = gameData[currentLvl];
+        document.getElementById('label-fase').innerText = data.label.toUpperCase();
+        document.getElementById('label-missao').innerText = `MISSÃO: ${currentLvl + 1} / ${gameData.length}`;
+        document.getElementById('instruction').innerText = data.q;
+        document.getElementById('feedback').innerText = "";
+        
+        const inputArea = document.getElementById('input-area');
+        inputArea.innerHTML = "";
+
+        if(data.type === "choice") {
+            data.options.forEach((opt, i) => {
+                const btn = document.createElement('button');
+                btn.className = "btn-option";
+                btn.innerText = opt;
+                btn.onclick = () => checkAnswer(i);
+                inputArea.appendChild(btn);
+            });
+        } else {
+            const input = document.createElement('input');
+            input.id = "num-input";
+            input.type = "number";
+            input.placeholder = "Valor...";
+            const confirmBtn = document.createElement('button');
+            confirmBtn.id = "action-btn";
+            confirmBtn.innerText = "EXECUTAR";
+            confirmBtn.onclick = () => checkAnswer(document.getElementById('num-input').value);
+            inputArea.appendChild(input);
+            inputArea.appendChild(document.createElement('br'));
+            inputArea.appendChild(confirmBtn);
+        }
+
+        renderGrid(data.res);
+    }
+
+    // Início
+    loadMission();
+</script>
+
+</body>
+</html>
